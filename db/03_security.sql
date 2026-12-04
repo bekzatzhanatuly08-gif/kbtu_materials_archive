@@ -535,11 +535,18 @@ CREATE POLICY "Students read files of visible materials" ON storage.objects
         AND EXISTS (SELECT 1 FROM public.material_files f WHERE f.storage_path = name)
     );
 
-CREATE POLICY "Authors delete own files" ON storage.objects
-    FOR DELETE TO authenticated
+CREATE POLICY "Authors read own folder" ON storage.objects
+    FOR SELECT TO authenticated
     USING (
         bucket_id = 'materials'
         AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
     );
 
+CREATE POLICY "Authors delete own files" ON storage.objects
+    FOR DELETE TO authenticated
+    USING (
+        bucket_id = 'materials'
+        AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+        AND NOT EXISTS (SELECT 1 FROM public.material_files f WHERE f.storage_path = objects.name)
+    );
 COMMIT;
