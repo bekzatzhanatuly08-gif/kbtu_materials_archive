@@ -366,6 +366,40 @@ SELECT tests.equals('Почта в профиле обновилась', $$SELEC
 
 
 -- =====================================================================
+-- ПОДМЕНА ФАЙЛА
+-- =====================================================================
+
+RESET ROLE;
+INSERT INTO auth.users (id, email) VALUES ('66666666-6666-6666-6666-666666666666', 'swap@kbtu.kz');
+SELECT tests.login('swap@kbtu.kz');
+SET ROLE authenticated;
+
+INSERT INTO public.materials (discipline_id, title, material_type) VALUES (1, 'Подмена файла', 'lab');
+INSERT INTO storage.objects (bucket_id, name)
+VALUES ('materials', '66666666-6666-6666-6666-666666666666/' || tests.mid('Подмена файла') || '/a.pdf');
+INSERT INTO public.material_files (material_id, storage_path, file_name, mime_type, size_bytes)
+SELECT tests.mid('Подмена файла'), name, 'a.pdf', 'application/pdf', 10
+FROM storage.objects WHERE name LIKE '66666666-%';
+
+RESET ROLE;
+UPDATE public.materials SET status = 'published' WHERE title = 'Подмена файла';
+SET ROLE authenticated;
+
+DELETE FROM storage.objects WHERE name LIKE '66666666-%';
+SELECT tests.equals('АТАКА: нельзя удалить файл, пока есть запись о нём',
+    $$SELECT count(*) FROM storage.objects WHERE name LIKE '66666666-%'$$, '1');
+
+DELETE FROM public.material_files WHERE material_id = tests.mid('Подмена файла');
+SELECT tests.equals('После удаления записи материал снова на проверке',
+    $$SELECT status FROM public.materials WHERE title = 'Подмена файла'$$, 'pending');
+
+DELETE FROM storage.objects WHERE name LIKE '66666666-%';
+SELECT tests.equals('После этого автор может удалить сам файл',
+    $$SELECT count(*) FROM storage.objects WHERE name LIKE '66666666-%'$$, '0');
+RESET ROLE;
+
+
+-- =====================================================================
 -- ИТОГ
 -- =====================================================================
 
