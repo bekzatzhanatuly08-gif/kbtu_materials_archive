@@ -10,7 +10,7 @@ INSERT INTO auth.users (id) VALUES
 ('00000000-0000-0000-0000-000000000003');
 
 INSERT INTO profiles (id, email, full_name, program_id, year_of_study) VALUES
-('00000000-0000-0000-0000-000000000001', 'b_zhanatuly@kbtu.kz', 'Bekzat', 1, 2);
+('00000000-0000-0000-0000-000000000001', 'student@kbtu.kz', 'Student', 1, 2);
 
 INSERT INTO profiles (id, email, full_name, role) VALUES
 ('00000000-0000-0000-0000-000000000002', 'moderator@kbtu.kz', 'Moderator', 'moderator');
