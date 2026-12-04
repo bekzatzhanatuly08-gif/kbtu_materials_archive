@@ -13,7 +13,7 @@ PostgreSQL (Supabase). Схема создаётся файлами из пап�
 | Тест | Порядок запуска в чистой базе |
 |---|---|
 | Ограничения таблиц | `00_local_auth_stub` → `01_catalog` → `02_core` → `tests/01_core_tests` |
-| Безопасность (97 проверок) | `00_local_auth_stub` → `01_catalog` → `02_core` → `03_security` → `tests/02_security_tests` |
+| Безопасность (100 проверок) | `00_local_auth_stub` → `01_catalog` → `02_core` → `03_security` → `tests/02_security_tests` |
 
 Тест безопасности печатает таблицу результатов: все строки должны быть `PASS`.
 
