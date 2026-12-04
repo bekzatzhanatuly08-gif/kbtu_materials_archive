@@ -115,7 +115,7 @@ CREATE TRIGGER on_auth_user_email_changed
 
 
 -- =====================================================================
--- 4. MATERIALS: editing sends the material back to AI review
+-- 4. MATERIALS: editing sends the material back to moderator review
 -- =====================================================================
 
 CREATE OR REPLACE FUNCTION private.materials_before_update()
@@ -305,7 +305,6 @@ ALTER TABLE public.prerequisites       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.materials           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.material_files      ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.ai_reviews          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.likes               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.comments            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reports             ENABLE ROW LEVEL SECURITY;
@@ -372,11 +371,6 @@ CREATE POLICY "Authors delete files of own materials" ON public.material_files
             WHERE m.id = material_files.material_id AND m.author_id = (SELECT auth.uid())
         )
     );
-
--- AI reviews: read-only for students, written only by the server
-CREATE POLICY "Reviews of visible materials" ON public.ai_reviews
-    FOR SELECT TO authenticated
-    USING (EXISTS (SELECT 1 FROM public.materials m WHERE m.id = ai_reviews.material_id));
 
 -- Likes: everyone sees who liked; like only as yourself and only published materials
 CREATE POLICY "Likes of visible materials" ON public.likes
@@ -463,8 +457,6 @@ GRANT UPDATE (discipline_id, title, description, material_type, language, academ
 GRANT SELECT, DELETE ON public.material_files TO authenticated;
 GRANT INSERT (material_id, storage_path, file_name, mime_type, size_bytes) ON public.material_files TO authenticated;
 
-GRANT SELECT ON public.ai_reviews TO authenticated;
-
 GRANT SELECT, DELETE ON public.likes TO authenticated;
 GRANT INSERT (material_id) ON public.likes TO authenticated;
 
@@ -484,7 +476,7 @@ GRANT USAGE ON SEQUENCE public.materials_id_seq, public.material_files_id_seq,
 GRANT EXECUTE ON FUNCTION public.moderate_material(INT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.resolve_report(INT, TEXT)    TO authenticated;
 
--- Server-side role (Edge Functions, AI review). Never used in the browser; bypasses RLS.
+-- Server-side role (admin scripts, Edge Functions). Never used in the browser; bypasses RLS.
 GRANT ALL ON ALL TABLES    IN SCHEMA public TO service_role;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;

@@ -1,4 +1,4 @@
--- KBTU Materials Archive — core: users, materials, AI reviews, likes, comments, reports
+-- KBTU Materials Archive — core: users, materials, likes, comments, reports
 -- Requires 01_catalog.sql. Written for Supabase: auth.users is created by Supabase Auth.
 
 CREATE TABLE profiles (
@@ -19,7 +19,7 @@ CREATE TABLE materials (
     title         VARCHAR(200) NOT NULL CHECK (length(trim(title)) >= 3),
     description   TEXT,
     material_type VARCHAR(30)  NOT NULL
-                  CHECK (material_type IN ('lecture_notes', 'exam_questions', 'lab', 'assignment', 'summary', 'other')),
+                  CHECK (material_type IN ('lecture_notes', 'lab', 'assignment', 'summary', 'other')),
     language      VARCHAR(2)   NOT NULL DEFAULT 'ru' CHECK (language IN ('en', 'ru', 'kk')),
     academic_year VARCHAR(9)   CHECK (academic_year ~ '^\d{4}-\d{4}$'),
     status        VARCHAR(20)  NOT NULL DEFAULT 'pending'
@@ -39,19 +39,6 @@ CREATE TABLE material_files (
     mime_type    VARCHAR(100) NOT NULL,
     size_bytes   BIGINT       NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 20971520),
     uploaded_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
-);
-
-CREATE TABLE ai_reviews (
-    id              SERIAL       PRIMARY KEY,
-    material_id     INT          NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
-    model           VARCHAR(100) NOT NULL,
-    verdict         VARCHAR(20)  NOT NULL CHECK (verdict IN ('ok', 'needs_attention', 'irrelevant')),
-    relevance_score NUMERIC(3,2) CHECK (relevance_score BETWEEN 0 AND 1),
-    quality_score   SMALLINT     CHECK (quality_score BETWEEN 1 AND 5),
-    summary         TEXT,
-    issues          TEXT,
-    tags            TEXT[]       NOT NULL DEFAULT '{}',
-    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
 CREATE TABLE likes (
@@ -92,7 +79,6 @@ CREATE TABLE reports (
 CREATE INDEX idx_materials_discipline_status ON materials (discipline_id, status);
 CREATE INDEX idx_materials_author           ON materials (author_id);
 CREATE INDEX idx_material_files_material    ON material_files (material_id);
-CREATE INDEX idx_ai_reviews_material        ON ai_reviews (material_id);
 CREATE INDEX idx_likes_material             ON likes (material_id);
 CREATE INDEX idx_comments_material          ON comments (material_id);
 CREATE INDEX idx_reports_open               ON reports (status) WHERE status = 'open';
@@ -109,9 +95,7 @@ SELECT
     d.name_ru AS discipline_name,
     p.full_name AS author_name,
     (SELECT count(*) FROM likes l    WHERE l.material_id = m.id)                       AS likes_count,
-    (SELECT count(*) FROM comments c WHERE c.material_id = m.id AND NOT c.is_deleted) AS comments_count,
-    (SELECT r.verdict FROM ai_reviews r WHERE r.material_id = m.id
-     ORDER BY r.created_at DESC LIMIT 1)                                               AS ai_verdict
+    (SELECT count(*) FROM comments c WHERE c.material_id = m.id AND NOT c.is_deleted) AS comments_count
 FROM materials m
 JOIN disciplines d ON d.id = m.discipline_id
 LEFT JOIN profiles p ON p.id = m.author_id

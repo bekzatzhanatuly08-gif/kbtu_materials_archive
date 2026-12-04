@@ -22,9 +22,6 @@ FROM disciplines WHERE code = 'CSCI2104';
 INSERT INTO material_files (material_id, storage_path, file_name, mime_type, size_bytes)
 VALUES (1, 'materials/1/transactions.pdf', 'transactions.pdf', 'application/pdf', 120000);
 
-INSERT INTO ai_reviews (material_id, model, verdict, relevance_score, quality_score, tags)
-VALUES (1, 'claude', 'ok', 0.95, 4, '{transactions, isolation}');
-
 INSERT INTO likes (user_id, material_id) VALUES
 ('00000000-0000-0000-0000-000000000002', 1);
 

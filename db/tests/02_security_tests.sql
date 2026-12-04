@@ -158,7 +158,7 @@ SELECT tests.ok('Студент загружает второй материал
       SELECT id, 'Нормализация', 'summary' FROM public.disciplines WHERE code = 'CSCI2104'$$);
 SELECT tests.equals('Новый материал получает статус pending', $$SELECT status FROM public.materials WHERE title = 'Транзакции'$$, 'pending');
 SELECT tests.equals('Автор проставлен автоматически', $$SELECT author_id = auth.uid() FROM public.materials WHERE title = 'Транзакции'$$, 'true');
-SELECT tests.fails('АТАКА: опубликовать в обход ИИ-проверки',
+SELECT tests.fails('АТАКА: опубликовать в обход модератора',
     $$INSERT INTO public.materials (discipline_id, title, material_type, status) VALUES (1, 'Bypass', 'other', 'published')$$);
 SELECT tests.fails('АТАКА: поставить себе значок "проверено"',
     $$INSERT INTO public.materials (discipline_id, title, material_type, is_verified) VALUES (1, 'Bypass', 'other', true)$$);
@@ -182,8 +182,8 @@ SELECT tests.ok('Хранилище: загрузка в свою папку',
 SELECT tests.fails('АТАКА: хранилище, загрузка в чужую папку',
     format($$INSERT INTO storage.objects (bucket_id, name) VALUES ('materials', %L)$$,
            tests.uid('aru@kbtu.kz') || '/' || tests.mid('Транзакции') || '/x.pdf'));
-SELECT tests.fails('АТАКА: ИИ-проверку пишет студент',
-    format($$INSERT INTO public.ai_reviews (material_id, model, verdict) VALUES (%s, 'fake', 'ok')$$, tests.mid('Транзакции')));
+SELECT tests.fails('Тип «экзаменационные вопросы» отключён',
+    $$INSERT INTO public.materials (discipline_id, title, material_type) VALUES (1, 'Exam', 'exam_questions')$$);
 RESET ROLE;
 
 
@@ -216,9 +216,6 @@ SELECT tests.ok('Модератор публикует материал', format
 SELECT tests.fails('Неизвестное действие модерации отклонено', format($$SELECT public.moderate_material(%s, 'delete_all')$$, tests.mid('Транзакции')));
 RESET ROLE;
 
--- "Сервер" записывает результат ИИ-проверки
-INSERT INTO public.ai_reviews (material_id, model, verdict, quality_score) VALUES (tests.mid('Транзакции'), 'claude', 'ok', 4);
-
 
 -- =====================================================================
 -- СТУДЕНТ aru: лайки, комментарии, жалобы на опубликованный материал
@@ -227,7 +224,7 @@ INSERT INTO public.ai_reviews (material_id, model, verdict, quality_score) VALUE
 SELECT tests.login('aru@kbtu.kz');
 SET ROLE authenticated;
 SELECT tests.equals('Aru видит опубликованный материал', $$SELECT count(*) FROM public.materials$$, '1');
-SELECT tests.equals('Aru видит его карточку', $$SELECT likes_count || '/' || ai_verdict FROM public.material_cards$$, '0/ok');
+SELECT tests.equals('Aru видит его карточку', $$SELECT likes_count FROM public.material_cards$$, '0');
 SELECT tests.equals('Aru видит файл опубликованного материала в хранилище', $$SELECT count(*) FROM storage.objects$$, '1');
 SELECT tests.ok('Aru ставит лайк', format($$INSERT INTO public.likes (material_id) VALUES (%s)$$, tests.mid('Транзакции')));
 SELECT tests.fails('Повторный лайк отклонён', format($$INSERT INTO public.likes (material_id) VALUES (%s)$$, tests.mid('Транзакции')));
@@ -339,19 +336,6 @@ SELECT tests.ok('Автор добавляет файл к опубликова�
     format($$INSERT INTO public.material_files (material_id, storage_path, file_name, mime_type, size_bytes) VALUES (%s, %L, 'extra.png', 'image/png', 500)$$,
            tests.mid('Транзакции (v3)'), tests.uid('bekzat@kbtu.kz') || '/' || tests.mid('Транзакции (v3)') || '/extra.png'));
 SELECT tests.equals('Материал снова на проверке', $$SELECT status FROM public.materials WHERE title = 'Транзакции (v3)'$$, 'pending');
-RESET ROLE;
-
-
--- =====================================================================
--- СЕРВЕР (service_role): записывает результат ИИ-проверки
--- =====================================================================
-
-SELECT tests.login(NULL);
-SET ROLE service_role;
-SELECT tests.ok('Сервер записывает ИИ-проверку',
-    format($$INSERT INTO public.ai_reviews (material_id, model, verdict, quality_score) VALUES (%s, 'claude', 'ok', 5)$$, tests.mid('Транзакции (v3)')));
-SELECT tests.affects('Сервер публикует материал после проверки',
-    $$UPDATE public.materials SET status = 'published' WHERE title = 'Транзакции (v3)'$$, 1);
 RESET ROLE;
 
 
